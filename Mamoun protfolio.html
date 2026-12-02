@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mamoun Al-Momani | Portfolio</title>
+<meta name="description" content="Mamoun Al-Momani, cybersecurity and network security student at WISE, Amman. Projects in cryptography, web, cloud and databases. Seeking a cybersecurity internship.">
+<meta property="og:title" content="Mamoun Al-Momani | Cybersecurity Portfolio">
+<meta property="og:description" content="Cybersecurity student building things end to end. Seeking a cybersecurity internship.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f4ef;
+    --surface: #fffefa;
+    --text: #1a1c1a;
+    --muted: #61665f;
+    --line: #dfe0d8;
+    --accent: #0f766e;
+    --accent-soft: #d9efe9;
+    --term-bg: #12201d;
+    --term-text: #b7f0dd;
+    --radius: 14px;
+    --max: 1080px;
+    --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f1312; --surface: #171c1b; --text: #e9eeeb; --muted: #97a19c;
+      --line: #263030; --accent: #2dd4bf; --accent-soft: #123430;
+      --term-bg: #0a1513; --term-text: #8ef0cf;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f1312; --surface: #171c1b; --text: #e9eeeb; --muted: #97a19c;
+    --line: #263030; --accent: #2dd4bf; --accent-soft: #123430;
+    --term-bg: #0a1513; --term-text: #8ef0cf;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg); color: var(--text);
+    font: 400 17px/1.65 Inter, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; }
+  .wrap { max-width: var(--max); margin: 0 auto; padding: 0 16px; }
+  @media (min-width: 720px) { .wrap { padding: 0 32px; } }
+  .mono { font-family: var(--mono); }
+
+  /* Nav */
+  header.nav {
+    position: sticky; top: 0; z-index: 10;
+    background: color-mix(in srgb, var(--bg) 85%, transparent);
+    backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+  }
+  .nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; gap: 12px; }
+  .logo { font: 600 18px Fraunces, serif; text-decoration: none; white-space: nowrap; }
+  .nav ul { display: none; list-style: none; gap: 28px; }
+  .nav ul a { text-decoration: none; color: var(--muted); font-size: 15px; }
+  .nav ul a:hover { color: var(--text); }
+  @media (min-width: 760px) { .nav ul { display: flex; } }
+  .theme-btn {
+    background: none; border: 1px solid var(--line); color: var(--text);
+    width: 36px; height: 36px; border-radius: 50%; cursor: pointer; font-size: 18px; line-height: 1;
+  }
+
+  /* Hero */
+  .hero { padding: 80px 0 72px; display: grid; gap: 48px; align-items: center; }
+  @media (min-width: 900px) { .hero { grid-template-columns: 1.35fr 1fr; } }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 14px; color: var(--muted); margin-bottom: 20px;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #16a34a; box-shadow: 0 0 0 4px #16a34a22; }
+  h1 {
+    font: 400 clamp(40px, 6.4vw, 68px)/1.06 Fraunces, serif;
+    letter-spacing: -0.02em;
+  }
+  h1 em { font-style: italic; color: var(--accent); }
+  .lead { font-size: clamp(18px, 2.1vw, 20px); color: var(--muted); max-width: 54ch; margin-top: 24px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 36px; }
+  .btn {
+    display: inline-block; padding: 12px 22px; border-radius: 999px;
+    font-weight: 500; font-size: 15px; text-decoration: none;
+    border: 1px solid var(--text); transition: transform .15s;
+  }
+  .btn:hover { transform: translateY(-2px); }
+  .btn.primary { background: var(--text); color: var(--bg); }
+
+  /* Terminal card in hero */
+  .term {
+    background: var(--term-bg); color: var(--term-text); border-radius: var(--radius);
+    font: 400 14px/1.75 var(--mono); padding: 18px 20px 22px;
+    box-shadow: 0 20px 50px -24px #0f766e66; overflow: hidden; min-width: 0;
+  }
+  .term-bar { display: flex; gap: 6px; margin-bottom: 14px; }
+  .term-bar i { width: 10px; height: 10px; border-radius: 50%; background: #ffffff22; }
+  .term .p { color: #6ee7b7; }
+  .term .c { color: #ffffff70; }
+  .term .line { white-space: pre-wrap; word-break: break-word; }
+  .cursor { display: inline-block; width: 8px; height: 1.1em; background: var(--term-text); vertical-align: -3px; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* Sections */
+  section { padding: 72px 0; border-top: 1px solid var(--line); }
+  .sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 40px; flex-wrap: wrap; }
+  h2 { font: 400 clamp(28px, 4vw, 40px)/1.1 Fraunces, serif; letter-spacing: -0.01em; }
+  .sec-num { font: 400 14px var(--mono); color: var(--muted); }
+
+  /* About */
+  .about { display: grid; gap: 40px; }
+  @media (min-width: 820px) { .about { grid-template-columns: 300px 1fr; } }
+  .monogram {
+    aspect-ratio: 1; max-width: 300px; border-radius: var(--radius);
+    background: var(--accent-soft); border: 1px solid var(--line);
+    display: grid; place-items: center;
+    font: 400 96px Fraunces, serif; color: var(--accent); letter-spacing: -0.04em;
+  }
+  .about p + p { margin-top: 16px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 32px; }
+  .stat b { display: block; font: 400 32px Fraunces, serif; }
+  .stat span { font-size: 14px; color: var(--muted); }
+
+  /* Projects */
+  .grid { display: grid; gap: 24px; }
+  @media (min-width: 720px) {
+    .grid { grid-template-columns: 1fr 1fr; }
+    .card.wide { grid-column: 1 / -1; }
+    .card.wide { flex-direction: row; }
+    .card.wide .thumb { aspect-ratio: auto; width: 42%; flex-shrink: 0; }
+  }
+  .card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    overflow: hidden; display: flex; flex-direction: column;
+    transition: transform .2s, border-color .2s;
+  }
+  .card:hover { transform: translateY(-4px); border-color: var(--accent); }
+  .thumb {
+    aspect-ratio: 16/9; background: var(--term-bg); color: var(--term-text);
+    font: 400 13px/1.7 var(--mono); padding: 20px 22px; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  .thumb .c { color: #ffffff66; }
+  .thumb .k { color: #fcd34d; }
+  .card-body { padding: 22px 24px 26px; }
+  .card-meta { font: 400 12px var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .card h3 { font: 600 20px/1.3 Inter, sans-serif; margin-top: 6px; }
+  .card ul { margin: 12px 0 0 18px; color: var(--muted); font-size: 15.5px; }
+  .card li + li { margin-top: 6px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .tag { font: 400 12.5px var(--mono); padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--text); }
+
+  /* Timeline */
+  .timeline { list-style: none; }
+  .timeline li { display: grid; gap: 4px 32px; padding: 24px 0; border-bottom: 1px solid var(--line); }
+  .timeline li:first-child { padding-top: 0; }
+  @media (min-width: 720px) { .timeline li { grid-template-columns: 180px 1fr; } }
+  .when { color: var(--muted); font-size: 15px; }
+  .badge { display: inline-block; font: 500 12px var(--mono); padding: 2px 8px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); }
+  .role { font-weight: 600; }
+  .org { color: var(--accent); }
+  .timeline p { color: var(--muted); margin-top: 6px; }
+
+  /* Skills */
+  .skills { display: grid; gap: 32px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+  .skills h4 { font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 12px; }
+  .skills ul { list-style: none; }
+  .skills li { padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: 16px; }
+
+  /* Contact */
+  .contact { text-align: center; padding: 96px 0; }
+  .contact h2 { font-size: clamp(34px, 6vw, 56px); }
+  .contact p { color: var(--muted); margin: 16px auto 32px; max-width: 50ch; }
+  .mail { font: 400 clamp(20px, 3.5vw, 30px) Fraunces, serif; color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 6px; word-break: break-word; }
+  .socials { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px 28px; margin-top: 36px; }
+  .socials a { color: var(--muted); text-decoration: none; font-size: 15px; }
+  .socials a:hover { color: var(--text); }
+
+  footer { border-top: 1px solid var(--line); padding: 28px 0; font-size: 14px; color: var(--muted); }
+  footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+
+  .reveal { opacity: 0; transform: translateY(16px); transition: opacity .6s, transform .6s; }
+  .reveal.in { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .reveal { opacity: 1; transform: none; transition: none; }
+    .cursor { animation: none; }
+    html { scroll-behavior: auto; }
+  }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a href="#top" class="logo">Mamoun Al-Momani</a>
+    <nav aria-label="Main">
+      <ul>
+        <li><a href="#about">About</a></li>
+        <li><a href="#work">Projects</a></li>
+        <li><a href="#learning">Education</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ul>
+    </nav>
+    <button class="theme-btn" id="themeBtn" aria-label="Toggle dark mode">◐</button>
+  </div>
+</header>
+
+<main id="top">
+  <!-- ========== HERO ========== -->
+  <div class="hero wrap">
+    <div>
+      <div class="eyebrow"><span class="dot"></span> Seeking a cybersecurity internship</div>
+      <h1>Learning security by <em>building things</em> end to end.</h1>
+      <p class="lead">Cybersecurity &amp; Network Security student at WISE in Amman, Jordan. I write ciphers, design databases, deploy to the cloud, and practise SOC work, and I'm looking for an internship with real tasks and honest feedback.</p>
+      <div class="cta">
+        <a class="btn primary" href="#work">See my projects</a>
+        <a class="btn" href="Mamoun_AlMomani_CV.pdf" download>Download CV</a>
+      </div>
+    </div>
+    <div class="term" aria-hidden="true">
+      <div class="term-bar"><i></i><i></i><i></i></div>
+      <div class="line"><span class="p">mamoun@wise:~$</span> whoami</div>
+      <div class="line">security student · builder</div>
+      <div class="line"><span class="p">mamoun@wise:~$</span> cat focus.txt</div>
+      <div class="line">SOC fundamentals · alert triage</div>
+      <div class="line">ethical hacking <span class="c"># in progress</span></div>
+      <div class="line">cryptography · cloud · databases</div>
+      <div class="line"><span class="p">mamoun@wise:~$</span> <span class="cursor"></span></div>
+    </div>
+  </div>
+
+  <!-- ========== ABOUT ========== -->
+  <section id="about">
+    <div class="wrap">
+      <div class="sec-head reveal"><h2>About</h2><span class="sec-num">01</span></div>
+      <div class="about reveal">
+        <!-- To use a photo: replace this div with <img src="photo.jpg" alt="Mamoun Al-Momani" class="monogram" style="object-fit:cover"> -->
+        <div class="monogram" aria-hidden="true">MA</div>
+        <div>
+          <p>I'm a third-year Security and Confidentiality of Information and Networks student at The World Islamic Sciences and Education University (WISE) in Amman.</p>
+          <p>Most of what I know comes from building things end to end: an events portal for my university, a mall database taken from requirements through ER design to working SQL, a DES cipher written in Java and tested by decrypting the hex back to the original text, and a website running in the cloud behind a load balancer.</p>
+          <p>Right now I'm working through Cisco's Ethical Hacker course and the SOC labs on TryHackMe.</p>
+          <div class="stats">
+            <div class="stat"><b>5</b><span>Projects built</span></div>
+            <div class="stat"><b>3rd</b><span>Year of B.Sc.</span></div>
+            <div class="stat"><b>2027</b><span>Graduating</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== PROJECTS ========== -->
+  <section id="work">
+    <div class="wrap">
+      <div class="sec-head reveal"><h2>Projects</h2><span class="sec-num">02</span></div>
+      <div class="grid">
+
+        <article class="card wide reveal">
+          <div class="thumb" aria-hidden="true">
+            <div><span class="c">// DES round trip</span></div>
+            <div><span class="k">plaintext</span>  &gt; HELLO WISE</div>
+            <div><span class="k">ciphertext</span> &gt; 9F3A61C0E4B27D58...</div>
+            <div><span class="k">decrypted</span>  &gt; HELLO WISE <span class="c">✓ match</span></div>
+          </div>
+          <div class="card-body">
+            <span class="card-meta">Individual project · Cryptography</span>
+            <h3>DES Encryption Program</h3>
+            <ul>
+              <li>Implemented DES encryption and decryption in Java, covering initial and key permutations, block processing, and padding of partial blocks.</li>
+              <li>Handled binary and hexadecimal conversions and built an interactive console to encrypt plaintext and decrypt the resulting hex, verifying correct round-trip output.</li>
+              <li>Documented the algorithm design and program logic in a project report.</li>
+            </ul>
+            <div class="tags"><span class="tag">Java</span><span class="tag">NetBeans</span><span class="tag">Cryptography</span></div>
+          </div>
+        </article>
+
+        <article class="card reveal">
+          <div class="thumb" aria-hidden="true">
+            <div><span class="c">&lt;!-- campus-connect --&gt;</span></div>
+            <div>/events   <span class="c">200 OK</span></div>
+            <div>/contact  <span class="c">POST → handled</span></div>
+          </div>
+          <div class="card-body">
+            <span class="card-meta">Team project · 2026</span>
+            <h3>Campus Connect: Student Portal</h3>
+            <ul>
+              <li>Built the Events and Contact pages for a portal connecting students and the university around campus events and courses.</li>
+              <li>Delivered them end to end: HTML/CSS structure and styling, client-side interactivity, and server-side logic, including a back-end contact form.</li>
+              <li>Set up and tested locally with XAMPP (Apache, MySQL) in VS Code.</li>
+            </ul>
+            <div class="tags"><span class="tag">HTML/CSS</span><span class="tag">XAMPP</span></div>
+          </div>
+        </article>
+
+        <article class="card reveal">
+          <div class="thumb" aria-hidden="true">
+            <div>client → <span class="k">load balancer</span></div>
+            <div>       → <span class="k">app server</span></div>
+            <div>       → <span class="k">managed database</span></div>
+          </div>
+          <div class="card-body">
+            <span class="card-meta">Cloud</span>
+            <h3>Cloud-Hosted Web Application</h3>
+            <ul>
+              <li>Deployed a web application to the cloud, running the app on a virtual server with its database on a managed database service.</li>
+              <li>Configured a load balancer to distribute incoming traffic to the application server.</li>
+              <li>Gained hands-on experience with a cloud console and core managed services.</li>
+            </ul>
+            <div class="tags"><span class="tag">Cloud deployment</span><span class="tag">Load balancing</span></div>
+          </div>
+        </article>
+
+        <article class="card reveal">
+          <div class="thumb" aria-hidden="true">
+            <div><span class="k">SELECT</span> s.name, COUNT(*)</div>
+            <div><span class="k">FROM</span> shop s <span class="k">JOIN</span> sale x</div>
+            <div>  <span class="k">ON</span> s.id = x.shop_id</div>
+            <div><span class="k">GROUP BY</span> s.name;</div>
+          </div>
+          <div class="card-body">
+            <span class="card-meta">Databases · 2025</span>
+            <h3>Mall Database System</h3>
+            <ul>
+              <li>Gathered requirements and designed the ER diagram and relational schema for a shopping mall and its shops.</li>
+              <li>Wrote SQL for schema definition and changes (CREATE, ALTER), data operations, and complex multi-table queries.</li>
+              <li>Built the database from scratch and adapted it as requirements evolved.</li>
+            </ul>
+            <div class="tags"><span class="tag">MySQL Workbench</span><span class="tag">SQL</span><span class="tag">draw.io</span></div>
+          </div>
+        </article>
+
+        <article class="card reveal">
+          <div class="thumb" aria-hidden="true">
+            <div>ancestor(X,Y) :- parent(X,Y).</div>
+            <div>ancestor(X,Y) :- parent(X,Z),</div>
+            <div>                 ancestor(Z,Y).</div>
+            <div><span class="c">?- sibling(ali, Who).</span></div>
+          </div>
+          <div class="card-body">
+            <span class="card-meta">Logic programming</span>
+            <h3>Prolog Knowledge Base</h3>
+            <ul>
+              <li>Modelled a family tree with Prolog facts and rules, and ran queries to infer relations such as ancestor and sibling, practising logic programming and backtracking.</li>
+            </ul>
+            <div class="tags"><span class="tag">SWI-Prolog</span><span class="tag">SWISH</span></div>
+          </div>
+        </article>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== EDUCATION & TRAINING ========== -->
+  <section id="learning">
+    <div class="wrap">
+      <div class="sec-head reveal"><h2>Education &amp; training</h2><span class="sec-num">03</span></div>
+      <ul class="timeline">
+        <li class="reveal">
+          <span class="when">2023 to 2027</span>
+          <div>
+            <span class="role">B.Sc. Security and Confidentiality of Information and Networks</span>
+            <div class="org">The World Islamic Sciences and Education University (WISE), Amman</div>
+          </div>
+        </li>
+        <li class="reveal">
+          <span class="when"><span class="badge">In progress</span></span>
+          <div>
+            <span class="role">Ethical Hacker</span> · <span class="org">Cisco Networking Academy</span>
+          </div>
+        </li>
+        <li class="reveal">
+          <span class="when"><span class="badge">Completed</span></span>
+          <div>
+            <span class="role">Junior Security Analyst Intro · SOC Role in Blue Team</span> · <span class="org">TryHackMe</span>
+            <p>SOC roles, alert triage and escalation.</p>
+          </div>
+        </li>
+        <li class="reveal">
+          <span class="when"><span class="badge">Completed</span></span>
+          <div>
+            <span class="role">HTML Essentials</span> · <span class="org">Cisco Networking Academy</span>
+          </div>
+        </li>
+      </ul>
+
+      <div class="skills reveal" style="margin-top:56px">
+        <div><h4>Programming</h4><ul><li>Java</li><li>HTML &amp; CSS</li><li>SQL</li><li>Prolog</li></ul></div>
+        <div><h4>Security &amp; networking</h4><ul><li>SOC fundamentals</li><li>Alert triage &amp; escalation</li><li>Cisco Packet Tracer</li><li>Cryptography (DES)</li></ul></div>
+        <div><h4>Data &amp; cloud</h4><ul><li>MySQL / Workbench</li><li>Relational design</li><li>ER modelling</li></ul></div>
+        <div><h4>Tools &amp; languages</h4><ul><li>VS Code, NetBeans</li><li>XAMPP, draw.io</li><li>Arabic (native)</li><li>English (professional)</li></ul></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== CONTACT ========== -->
+  <section id="contact" class="contact">
+    <div class="wrap reveal">
+      <h2>Let's talk.</h2>
+      <p>Looking for a cybersecurity intern who learns by doing? I'd love to hear from you.</p>
+      <a class="mail" href="mailto:ma2mon.momani@gmail.com">ma2mon.momani@gmail.com</a>
+      <div class="socials">
+        <a href="https://linkedin.com/in/mamoun-almomani" target="_blank" rel="noopener">LinkedIn</a>
+        <a href="tel:+962782939517">+962 78 293 9517</a>
+        <a href="Mamoun_AlMomani_CV.pdf" download>CV (PDF)</a>
+        <span style="color:var(--muted);font-size:15px">Amman, Jordan</span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© <span id="year"></span> Mamoun Al-Momani</span>
+    <a href="#top">Back to top ↑</a>
+  </div>
+</footer>
+
+<script>
+  document.getElementById('year').textContent = new Date().getFullYear();
+
+  const root = document.documentElement, btn = document.getElementById('themeBtn');
+  try { const t = localStorage.getItem('theme'); if (t) root.dataset.theme = t; } catch (e) {}
+  btn.addEventListener('click', () => {
+    const dark = root.dataset.theme
+      ? root.dataset.theme === 'dark'
+      : matchMedia('(prefers-color-scheme: dark)').matches;
+    root.dataset.theme = dark ? 'light' : 'dark';
+    try { localStorage.setItem('theme', root.dataset.theme); } catch (e) {}
+  });
+
+  const io = 'IntersectionObserver' in window && new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+  }, { threshold: 0.12 });
+  document.querySelectorAll('.reveal').forEach(el => io ? io.observe(el) : el.classList.add('in'));
+</script>
+</body>
+</html>
