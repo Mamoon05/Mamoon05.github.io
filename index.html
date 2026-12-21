@@ -21,6 +21,7 @@
     --accent-soft: #d9efe9;
     --term-bg: #12201d;
     --term-text: #b7f0dd;
+    --alert: #c2410c;
     --radius: 14px;
     --max: 1080px;
     --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
@@ -29,13 +30,13 @@
     :root:not([data-theme="light"]) {
       --bg: #0f1312; --surface: #171c1b; --text: #e9eeeb; --muted: #97a19c;
       --line: #263030; --accent: #2dd4bf; --accent-soft: #123430;
-      --term-bg: #0a1513; --term-text: #8ef0cf;
+      --term-bg: #0a1513; --term-text: #8ef0cf; --alert: #fb923c;
     }
   }
   :root[data-theme="dark"] {
     --bg: #0f1312; --surface: #171c1b; --text: #e9eeeb; --muted: #97a19c;
     --line: #263030; --accent: #2dd4bf; --accent-soft: #123430;
-    --term-bg: #0a1513; --term-text: #8ef0cf;
+    --term-bg: #0a1513; --term-text: #8ef0cf; --alert: #fb923c;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -183,8 +184,9 @@
   footer { border-top: 1px solid var(--line); padding: 28px 0; font-size: 14px; color: var(--muted); }
   footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 
-  /* Background: ciphertext field with a decrypt lens */
-  #cipher { position: fixed; top: 0; left: 0; z-index: 0; pointer-events: none; }
+  /* Background: live network canvas */
+  #net { position: fixed; top: 0; left: 0; z-index: 0; pointer-events: none; }
+  @media print { #net { display: none; } }
   main, footer { position: relative; z-index: 1; }
 
   .reveal { opacity: 0; transform: translateY(16px); transition: opacity .6s, transform .6s; }
@@ -197,7 +199,7 @@
 </style>
 </head>
 <body>
-<canvas id="cipher" aria-hidden="true"></canvas>
+<canvas id="net" aria-hidden="true"></canvas>
 
 <header class="nav">
   <div class="wrap">
@@ -443,176 +445,315 @@
   }, { threshold: 0.12 });
   document.querySelectorAll('.reveal').forEach(el => io ? io.observe(el) : el.classList.add('in'));
 
-  /* ---------- Background: ciphertext field + decrypt lens ----------
-     A faint hex dump covers the page. Where the lens passes, the
-     ciphertext scrambles and resolves into plaintext, a nod to the
-     DES project. Mouse: lens follows the cursor. Touch: it drifts on
-     its own and jumps to where you tap. Reduced motion: no drift,
-     no scramble, no churn. */
+  /* ---------- Background: live network ----------
+     A faint network of hosts (hollow squares), routers (solid squares)
+     and firewalls (diamonds) spans the page and scrolls at a quarter of
+     page speed. Packets travel between hosts; every few seconds a
+     suspicious packet (orange) is dropped at a firewall. Hover a node to
+     light up its links; click an empty spot to send packets from the
+     nearest node. Reduced motion: a still network, no packets. */
   (() => {
-    const cv = document.getElementById('cipher');
+    const cv = document.getElementById('net');
     const ctx = cv.getContext && cv.getContext('2d');
     if (!ctx) return;
 
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-    const noHover = matchMedia('(hover: none)');
-    const HEX = '0123456789ABCDEF';
-    const NOISE = '#$%&*+<>/\\=?@{}[]~^';
-    const PLAIN = 'MAMOUN AL-MOMANI // CYBERSECURITY STUDENT // WISE, AMMAN // OPEN TO INTERNSHIPS // ';
-    const CW = 11, CH = 20;                 // cell size in CSS px
-    const BASE = 0.10, PEAK = 0.44, LVLS = 12;
-    const FONT = '500 12px "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace';
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const touch = matchMedia('(hover: none)').matches;
+    const P = reduce ? 0 : 0.25;            // parallax factor
+    const A_LINE = 0.17, A_NODE = 0.4;
+    const MONO = '"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace';
 
-    let W = 0, H = 0, cols = 0, rows = 0, n = 0;
-    let hex, plain, v, shown, mark, active = [], stamp = 0, frameNo = 0;
-    let colBase = '#888', colHot = '#0f766e';
-    const lens = { x: 0, y: 0, r: 0 };
-    const target = { x: 0, y: 0, r: 0 };
-    let mouseSeen = false, pointerIn = false, lastTouch = -1e9;
+    let W = 0, H = 0, worldH = 0, dpr = 1, G = 112;
+    let nodes = [], edges = [], packets = [], effects = [];
+    const col = { line: '#888', acc: '#0f766e', alert: '#c2410c', bg: '#f5f4ef' };
+    let hot = -1, mouse = null, prev = 0, lastDraw = 0, nextSpawn = 0, nextBad = 2.5;
 
-    const rnd = s => s[(Math.random() * s.length) | 0];
+    const rand = (a, b) => a + Math.random() * (b - a);
+    const pick = arr => arr[(Math.random() * arr.length) | 0];
 
     function readColors() {
       const s = getComputedStyle(document.documentElement);
-      colBase = s.getPropertyValue('--muted').trim() || colBase;
-      colHot = s.getPropertyValue('--accent').trim() || colHot;
+      const v = (name, fb) => s.getPropertyValue(name).trim() || fb;
+      col.line = v('--muted', col.line); col.acc = v('--accent', col.acc);
+      col.alert = v('--alert', col.alert); col.bg = v('--bg', col.bg);
     }
 
-    function build(force) {
-      const w = innerWidth, h = innerHeight;
-      // iOS resizes the viewport as the URL bar hides; only rebuild when needed.
-      if (!force && w === W && h <= H) return;
-      W = w; H = h + 120;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      cv.width = W * dpr; cv.height = H * dpr;
+    function size() {
+      W = innerWidth; H = innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
       cv.style.width = W + 'px'; cv.style.height = H + 'px';
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.font = FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    }
 
-      cols = Math.ceil(W / CW); rows = Math.ceil(H / CH); n = cols * rows;
-      hex = new Array(n); plain = new Array(n);
-      v = new Float32Array(n); shown = new Uint16Array(n); mark = new Uint32Array(n);
-      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-        const i = r * cols + c;
-        hex[i] = c % 3 === 2 ? ' ' : rnd(HEX);                 // hex-dump spacing
-        plain[i] = PLAIN[(c + r * 23) % PLAIN.length];         // offset rows so lines differ
+    const neededHeight = () =>
+      H + Math.max(0, document.documentElement.scrollHeight - H) * P + 2 * G;
+
+    function link(i, j) {
+      const a = nodes[i], b = nodes[j];
+      const pts = [a];
+      if (a.x !== b.x && a.y !== b.y) pts.push(Math.random() < 0.5 ? { x: b.x, y: a.y } : { x: a.x, y: b.y });
+      pts.push(b);
+      const e = { i, j, pts, top: Math.min(a.y, b.y), bot: Math.max(a.y, b.y) };
+      edges.push(e);
+      a.adj.push({ to: j, e }); b.adj.push({ to: i, e });
+    }
+
+    function build() {
+      size();
+      G = W < 700 ? 84 : 112;
+      worldH = neededHeight();
+      nodes = []; edges = []; packets = []; effects = []; hot = -1;
+
+      // Nodes sit on a grid, so links run straight and turn at right angles,
+      // like a network diagram rather than a constellation.
+      const cols = Math.floor(W / G) + 2, rows = Math.ceil(worldH / G) + 1;
+      const ox = (W - (cols - 1) * G) / 2;
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++)
+        if (Math.random() < 0.3)
+          nodes.push({ x: Math.round(ox + c * G), y: Math.round(G * 0.5 + r * G), adj: [], type: 'host', glow: 0, comp: 0 });
+
+      // Spanning tree over nearby nodes, plus a few spare links for loops.
+      const cand = [];
+      for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
+        const d = Math.abs(nodes[i].x - nodes[j].x) + Math.abs(nodes[i].y - nodes[j].y);
+        if (d <= 2.5 * G) cand.push([d, i, j]);
       }
-      active = [];
-      target.r = Math.max(100, Math.min(170, Math.min(W, innerHeight) * 0.3));
-      repaint();
-    }
-
-    function repaint() {
-      ctx.clearRect(0, 0, W, H);
-      shown.fill(65535);
-      for (let i = 0; i < n; i++) draw(i);
-    }
-
-    function draw(i) {
-      const val = v[i];
-      let ch;
-      if (val > 0.55) ch = plain[i];
-      else if (val > 0.3 && !reduce.matches) ch = NOISE[(i * 31 + (frameNo >> 2) * 17) % NOISE.length];
-      else ch = hex[i];
-      const lvl = Math.round(val * LVLS);
-      const key = (ch.charCodeAt(0) << 4) | lvl;
-      if (shown[i] === key) return;
-      shown[i] = key;
-      const x = (i % cols) * CW, y = ((i / cols) | 0) * CH;
-      ctx.clearRect(x, y, CW, CH);
-      if (ch === ' ') return;
-      if (lvl === 0) { ctx.globalAlpha = BASE; ctx.fillStyle = colBase; }
-      else { ctx.globalAlpha = BASE + (PEAK - BASE) * lvl / LVLS; ctx.fillStyle = colHot; }
-      ctx.fillText(ch, x + CW / 2, y + CH / 2);
-    }
-
-    function visit(i, next) {
-      mark[i] = stamp;
-      const cx = (i % cols) * CW + CW / 2, cy = ((i / cols) | 0) * CH + CH / 2;
-      const d = Math.hypot(cx - lens.x, cy - lens.y);
-      let g = lens.r > 0 ? Math.min(1, Math.max(0, (1 - d / lens.r) * 1.8)) : 0;
-      g = g * g * (3 - 2 * g);
-      v[i] += (g - v[i]) * (reduce.matches ? 1 : 0.18);
-      if (v[i] < 0.004) v[i] = 0;
-      draw(i);
-      if (v[i] > 0) next.push(i);
-    }
-
-    function step(t) {
-      frameNo++;
-      const moving = !reduce.matches;
-      const touchRecent = t - lastTouch < 2500;
-
-      // Where should the lens be?
-      if (mouseSeen && !noHover.matches) {
-        if (!pointerIn) target.on = false;
-      } else if (touchRecent) {
-        target.on = true;
-      } else if (moving) {
-        target.on = true;   // autopilot drift (touch devices, or before the first mouse move)
-        target.x = W * (0.5 + 0.36 * Math.sin(t * 0.00013));
-        target.y = innerHeight * (0.42 + 0.3 * Math.sin(t * 0.00021 + 1.3));
-      } else {
-        target.on = false;
+      cand.sort((p, q) => p[0] - q[0]);
+      const parent = nodes.map((_, i) => i);
+      const find = i => { while (parent[i] !== i) i = parent[i] = parent[parent[i]]; return i; };
+      for (const [, i, j] of cand) {
+        const a = find(i), b = find(j);
+        if (a !== b) { parent[a] = b; link(i, j); }
+        else if (Math.random() < 0.1) link(i, j);
       }
+      nodes.forEach((n, i) => { n.comp = find(i); if (n.adj.length >= 3) n.type = 'router'; });
+      nodes.forEach(n => { if (n.adj.length >= 2 && Math.random() < 0.12) n.type = 'fw'; });
+      if (reduce) draw();
+    }
 
-      const k = moving ? 0.12 : 1;
-      lens.x += (target.x - lens.x) * k;
-      lens.y += (target.y - lens.y) * k;
-      lens.r += ((target.on ? target.r : 0) - lens.r) * (moving ? 0.08 : 1);
-      if (lens.r < 0.5) lens.r = 0;
-
-      // Update cells under the lens plus any still fading out.
-      stamp++;
-      const next = [];
-      if (lens.r > 0) {
-        const R = lens.r;
-        const c0 = Math.max(0, Math.floor((lens.x - R) / CW)), c1 = Math.min(cols - 1, Math.floor((lens.x + R) / CW));
-        const r0 = Math.max(0, Math.floor((lens.y - R) / CH)), r1 = Math.min(rows - 1, Math.floor((lens.y + R) / CH));
-        for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) visit(r * cols + c, next);
+    // Shortest route (by hops) from node s to node t, as a drawable path.
+    function route(s, t) {
+      const back = new Map([[s, null]]), q = [s];
+      for (let h = 0; h < q.length; h++) {
+        const u = q[h];
+        if (u === t) break;
+        for (const { to, e } of nodes[u].adj) if (!back.has(to)) { back.set(to, { u, e }); q.push(to); }
       }
-      for (const i of active) if (mark[i] !== stamp) visit(i, next);
-      active = next;
+      if (!back.has(t)) return null;
+      const hops = [];
+      for (let v = t; back.get(v); v = back.get(v).u) hops.push({ v, u: back.get(v).u, e: back.get(v).e });
+      hops.reverse();
+      const pts = [{ x: nodes[s].x, y: nodes[s].y }], idx = [];
+      for (const { v, u, e } of hops) {
+        const seg = e.i === u ? e.pts : e.pts.slice().reverse();
+        for (let k = 1; k < seg.length; k++) pts.push(seg[k]);
+        idx.push({ at: pts.length - 1, node: v });
+      }
+      const cum = [0];
+      for (let k = 1; k < pts.length; k++)
+        cum.push(cum[k - 1] + Math.abs(pts[k].x - pts[k - 1].x) + Math.abs(pts[k].y - pts[k - 1].y));
+      return { pts, cum, len: cum[cum.length - 1], marks: idx.map(m => ({ d: cum[m.at], node: m.node, hit: false })) };
+    }
 
-      // Slow churn: a few hex bytes change, so the field feels live.
-      if (moving) {
-        const churn = Math.ceil(n / 2500);
-        for (let j = 0; j < churn; j++) {
-          const i = (Math.random() * n) | 0;
-          if (hex[i] !== ' ' && v[i] === 0) { hex[i] = rnd(HEX); draw(i); }
+    function spawn(from, bad, delay) {
+      let s = from;
+      if (s == null) {
+        const oy = scrollY * P, lo = oy - G, hi = oy + H + G;
+        const pool = [];
+        nodes.forEach((n, i) => { if (n.adj.length && n.type !== 'fw' && n.y > lo && n.y < hi) pool.push(i); });
+        if (!pool.length) return;
+        s = pick(pool);
+      }
+      const src = nodes[s], targets = [];
+      nodes.forEach((n, i) => {
+        if (i !== s && n.comp === src.comp && (bad ? n.type === 'fw' : n.type !== 'fw') && Math.abs(n.y - src.y) < H) targets.push(i);
+      });
+      if (!targets.length) return;
+      const r = route(s, pick(targets));
+      if (!r || r.len < G) return;
+      packets.push(Object.assign(r, { d: -(delay || 0), bad, speed: rand(70, 110) }));
+    }
+
+    function update(dt, t) {
+      if (t > nextSpawn) {
+        if (packets.length < (touch ? 7 : 14)) spawn(null, false);
+        nextSpawn = t + rand(0.35, 0.8);
+      }
+      if (t > nextBad) { spawn(null, true); nextBad = t + rand(4.5, 7.5); }
+
+      for (const p of packets) {
+        p.d += p.speed * dt;
+        for (const m of p.marks) {
+          if (m.hit || p.d < m.d) continue;
+          m.hit = true;
+          const n = nodes[m.node];
+          if (n.type !== 'fw') continue;
+          if (p.bad) { p.dead = true; n.glow = 1; n.alarm = true; effects.push({ kind: 'drop', x: n.x, y: n.y, t: 0 }); break; }
+          n.glow = Math.max(n.glow, 0.6); n.alarm = false;   // inspected and passed
+        }
+        if (!p.dead && p.d >= p.len) {
+          p.dead = true;
+          const end = p.pts[p.pts.length - 1];
+          effects.push({ kind: 'ack', x: end.x, y: end.y, t: 0 });
         }
       }
-      requestAnimationFrame(step);
+      packets = packets.filter(p => !p.dead);
+      for (const f of effects) f.t += dt;
+      effects = effects.filter(f => f.t < (f.kind === 'drop' ? 1.8 : 0.6));
+      const k = Math.pow(0.04, dt);
+      for (const n of nodes) if (n.glow) { n.glow *= k; if (n.glow < 0.02) { n.glow = 0; n.alarm = false; } }
     }
 
-    addEventListener('pointermove', e => {
-      if (e.pointerType === 'mouse') {
-        mouseSeen = true; pointerIn = true; target.on = true;
-        target.x = e.clientX; target.y = e.clientY;
-        if (!lens.r) { lens.x = e.clientX; lens.y = e.clientY; }
+    function posAt(p, d) {
+      let k = 1;
+      while (k < p.cum.length - 1 && p.cum[k] < d) k++;
+      const a = p.pts[k - 1], b = p.pts[k];
+      const f = Math.min(1, Math.max(0, (d - p.cum[k - 1]) / ((p.cum[k] - p.cum[k - 1]) || 1)));
+      return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f };
+    }
+
+    function trace(e) {
+      const p = e.pts;
+      ctx.moveTo(p[0].x, p[0].y);
+      if (p.length === 3) ctx.arcTo(p[1].x, p[1].y, p[2].x, p[2].y, 10);
+      ctx.lineTo(p[p.length - 1].x, p[p.length - 1].y);
+    }
+
+    function draw() {
+      const oy = scrollY * P, top = oy - 24, bot = oy + H + 24;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, -oy * dpr);
+      ctx.clearRect(0, oy, W, H);
+
+      // Links
+      ctx.lineWidth = 1; ctx.strokeStyle = col.line; ctx.globalAlpha = A_LINE;
+      ctx.beginPath();
+      for (const e of edges) if (e.bot > top && e.top < bot) trace(e);
+      ctx.stroke();
+      if (hot >= 0) {
+        ctx.strokeStyle = col.acc; ctx.globalAlpha = 0.55; ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        for (const { e } of nodes[hot].adj) trace(e);
+        ctx.stroke();
+        ctx.lineWidth = 1;
       }
-    }, { passive: true });
-    addEventListener('pointerdown', e => {
-      if (e.pointerType !== 'mouse') {
-        lastTouch = performance.now();
-        target.x = e.clientX; target.y = e.clientY;
+
+      // Nodes
+      for (let i = 0; i < nodes.length; i++) {
+        const n = nodes[i];
+        if (n.y < top || n.y > bot) continue;
+        const lit = i === hot ? 1 : n.glow;
+        const c = lit > 0.05 ? (n.alarm && i !== hot ? col.alert : col.acc) : col.line;
+        ctx.globalAlpha = 1; ctx.fillStyle = col.bg;
+        if (n.type === 'fw') {
+          ctx.beginPath();
+          ctx.moveTo(n.x, n.y - 6); ctx.lineTo(n.x + 6, n.y); ctx.lineTo(n.x, n.y + 6); ctx.lineTo(n.x - 6, n.y);
+          ctx.closePath(); ctx.fill();
+          if (lit > 0.05) { ctx.globalAlpha = lit * 0.45; ctx.fillStyle = c; ctx.fill(); }
+          ctx.globalAlpha = A_NODE + (1 - A_NODE) * lit; ctx.strokeStyle = c; ctx.lineWidth = 1.25;
+          ctx.stroke(); ctx.lineWidth = 1;
+        } else if (n.type === 'router') {
+          ctx.globalAlpha = A_NODE + (1 - A_NODE) * lit; ctx.fillStyle = c;
+          ctx.fillRect(n.x - 4, n.y - 4, 8, 8);
+        } else {
+          ctx.fillRect(n.x - 3, n.y - 3, 6, 6);
+          ctx.globalAlpha = A_NODE + (1 - A_NODE) * lit; ctx.strokeStyle = c;
+          ctx.strokeRect(n.x - 2.5, n.y - 2.5, 5, 5);
+        }
       }
-    }, { passive: true });
-    document.documentElement.addEventListener('mouseleave', () => { pointerIn = false; });
-    addEventListener('blur', () => { pointerIn = false; });
+
+      // Packets, each with a short fading tail
+      for (const p of packets) {
+        if (p.d <= 0) continue;
+        ctx.fillStyle = p.bad ? col.alert : col.acc;
+        for (let k = 5; k >= 0; k--) {
+          const d = p.d - k * 6;
+          if (d < 0) continue;
+          const q = posAt(p, d);
+          if (q.y < top || q.y > bot) continue;
+          ctx.globalAlpha = (1 - k / 6) * 0.9;
+          ctx.beginPath(); ctx.arc(q.x, q.y, k === 0 ? 2.4 : 1.9 - k * 0.2, 0, 6.2832); ctx.fill();
+        }
+      }
+
+      // Drops (firewall blocked a packet) and arrivals
+      ctx.font = '600 10px ' + MONO; ctx.textBaseline = 'middle';
+      for (const f of effects) {
+        if (f.y < top || f.y > bot) continue;
+        if (f.kind === 'drop') {
+          ctx.strokeStyle = col.alert; ctx.lineWidth = 1.25;
+          ctx.globalAlpha = Math.max(0, 1 - f.t / 0.9) * 0.8;
+          ctx.beginPath(); ctx.arc(f.x, f.y, 7 + f.t * 30, 0, 6.2832); ctx.stroke();
+          ctx.lineWidth = 1; ctx.fillStyle = col.alert;
+          ctx.globalAlpha = Math.max(0, 1 - f.t / 1.8) * 0.9;
+          ctx.fillText('DROP', f.x + 11, f.y - 11);
+        } else {
+          ctx.strokeStyle = col.acc; ctx.globalAlpha = (1 - f.t / 0.6) * 0.6;
+          ctx.beginPath(); ctx.arc(f.x, f.y, 3 + f.t * 16, 0, 6.2832); ctx.stroke();
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function pickHot() {
+      const wy = mouse.y + scrollY * P;
+      let best = -1, bd = 60 * 60;
+      nodes.forEach((n, i) => {
+        const d = (n.x - mouse.x) ** 2 + (n.y - wy) ** 2;
+        if (d < bd) { bd = d; best = i; }
+      });
+      hot = best;
+    }
+
+    function frame(ms) {
+      requestAnimationFrame(frame);
+      if (touch && ms - lastDraw < 30) return;        // ~30 fps on phones to save battery
+      lastDraw = ms;
+      const t = ms / 1000, dt = prev ? Math.min(0.05, t - prev) : 0.016;
+      prev = t;
+      update(dt, t);
+      draw();
+    }
+
+    if (!reduce) {
+      addEventListener('pointermove', e => {
+        if (e.pointerType === 'mouse') { mouse = { x: e.clientX, y: e.clientY }; pickHot(); }
+      }, { passive: true });
+      addEventListener('scroll', () => { if (mouse) pickHot(); }, { passive: true });
+      document.documentElement.addEventListener('mouseleave', () => { mouse = null; hot = -1; });
+
+      addEventListener('click', e => {
+        if (e.target.closest('a, button, input, textarea, select, label')) return;
+        const wy = e.clientY + scrollY * P;
+        let best = -1, bd = Infinity;
+        nodes.forEach((n, i) => {
+          if (!n.adj.length || n.type === 'fw') return;
+          const d = (n.x - e.clientX) ** 2 + (n.y - wy) ** 2;
+          if (d < bd) { bd = d; best = i; }
+        });
+        if (best < 0) return;
+        nodes[best].glow = 1;
+        for (let k = 0; k < 4; k++) spawn(best, false, k * 22);
+      });
+    }
 
     let rt;
-    addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => build(false), 150); });
-
-    const recolor = () => { readColors(); repaint(); };
+    addEventListener('resize', () => {
+      clearTimeout(rt);
+      rt = setTimeout(() => {
+        if (innerWidth !== W) return build();
+        size();                                         // height-only change (phone URL bar)
+        if (neededHeight() > worldH + G) build(); else if (reduce) draw();
+      }, 150);
+    });
+    const recolor = () => { readColors(); if (reduce) draw(); };
     new MutationObserver(recolor).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', recolor);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { ctx.font = FONT; repaint(); });
+    const dark = matchMedia('(prefers-color-scheme: dark)');
+    if (dark.addEventListener) dark.addEventListener('change', recolor);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (neededHeight() > worldH + G) build(); });
 
     readColors();
-    build(true);
-    lens.x = W * 0.5; lens.y = innerHeight * 0.42;
-    requestAnimationFrame(step);
+    build();
+    if (!reduce) requestAnimationFrame(frame);
   })();
 </script>
 </body>
